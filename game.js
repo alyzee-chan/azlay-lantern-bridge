@@ -970,6 +970,18 @@ class LanternBridgeGame {
         this.underBridgeFireflies.forEach(f => { f.y += dy; });
         this.bgFireflies.forEach(f => { f.y += dy; });
       }
+
+      if (this.pillars.length > 0 && (this.state === STATES.MENU || this.state === STATES.READY_TO_STRETCH)) {
+        const p0 = this.pillars[0];
+        this.targetCameraX = (p0.x + p0.width) - this.getScreenPivotX();
+        this.cameraX = this.targetCameraX;
+        if (this.pillars[1]) {
+          const maxRight = this.cameraX + this.width - 20;
+          if (this.pillars[1].x + this.pillars[1].width > maxRight) {
+            this.pillars[1].x = Math.max(p0.x + p0.width + 45, maxRight - this.pillars[1].width);
+          }
+        }
+      }
     };
     window.addEventListener('resize', resize);
     resize();
@@ -1213,6 +1225,11 @@ class LanternBridgeGame {
     this.state = STATES.READY_TO_STRETCH;
   }
 
+  getScreenPivotX() {
+    // Anchor current island's right edge at ~25% of screen width so 75% ahead stays visible on phones
+    return Math.round(Math.max(80, Math.min(240, this.width * 0.25)));
+  }
+
   resetWorld() {
     this.cameraX = 0;
     this.targetCameraX = 0;
@@ -1222,9 +1239,10 @@ class LanternBridgeGame {
     this.floatingTexts = [];
     this.particles = [];
 
-    // Pillar 1 (Starting island)
-    const p1Width = 90;
-    const p1X = 60;
+    // Pillar 1 (Starting island anchored cleanly on the left)
+    const screenPivotX = this.getScreenPivotX();
+    const p1Width = Math.min(88, Math.max(54, Math.round(this.width * 0.2)));
+    const p1X = Math.max(12, screenPivotX - p1Width);
     const p1Y = this.height - CONFIG.WATER_LEVEL_Y_OFFSET - 80;
     this.pillars.push({
       x: p1X,
@@ -1241,9 +1259,9 @@ class LanternBridgeGame {
     // Pillar 2
     this.spawnNextPillar(p1X + p1Width);
 
-    // Traveler Spirit
+    // Traveler Ninja
     this.spirit = {
-      x: p1X + p1Width - 24,
+      x: p1X + p1Width - 22,
       y: p1Y,
       walkDistance: 0,
       onPillar: false,
@@ -1261,8 +1279,17 @@ class LanternBridgeGame {
   }
 
   spawnNextPillar(lastRightX) {
-    const gap = CONFIG.PILLAR_MIN_GAP + Math.random() * (CONFIG.PILLAR_MAX_GAP - CONFIG.PILLAR_MIN_GAP);
-    const width = CONFIG.PILLAR_MIN_WIDTH + Math.random() * (CONFIG.PILLAR_MAX_WIDTH - CONFIG.PILLAR_MIN_WIDTH);
+    const screenPivotX = this.getScreenPivotX();
+    const minW = Math.max(46, Math.min(CONFIG.PILLAR_MIN_WIDTH, Math.round(this.width * 0.14)));
+    const maxW = Math.max(minW + 14, Math.min(CONFIG.PILLAR_MAX_WIDTH, Math.round(this.width * 0.23)));
+    const width = minW + Math.random() * (maxW - minW);
+
+    // Guarantee the entire target island (and right margin) fits cleanly on narrow mobile screens
+    const rightMargin = 20;
+    const maxAllowedGap = Math.max(65, this.width - screenPivotX - width - rightMargin);
+    const minGap = Math.min(CONFIG.PILLAR_MIN_GAP, Math.max(45, maxAllowedGap * 0.4));
+    const maxGap = Math.min(CONFIG.PILLAR_MAX_GAP, maxAllowedGap);
+    const gap = minGap + Math.random() * Math.max(12, maxGap - minGap);
     const x = lastRightX + gap;
 
     // Slight vertical terrain elevation difference (gives authentic mountain depth)
@@ -1410,8 +1437,8 @@ class LanternBridgeGame {
       if (this.screenShakeTime <= 0) this.screenShakeMagnitude = 0;
     }
 
-    // Camera Lerp
-    this.cameraX += (this.targetCameraX - this.cameraX) * (1 - Math.exp(-dt * 6.5));
+    // Snappy Camera Lerp so next island enters view immediately
+    this.cameraX += (this.targetCameraX - this.cameraX) * (1 - Math.exp(-dt * 9.0));
 
     // Pillars Dynamic Oscillation
     this.pillars.forEach((p, idx) => {
@@ -1658,7 +1685,8 @@ class LanternBridgeGame {
     this.pendingPoints = 0;
     this.updateHUD();
 
-    this.targetCameraX = this.pillars[1].x - 65;
+    const newCurrent = this.pillars[1];
+    this.targetCameraX = (newCurrent.x + newCurrent.width) - this.getScreenPivotX();
     this.pillars.shift();
     this.pillars[0].hasLotus = false;
     this.spawnNextPillar(this.pillars[0].x + this.pillars[0].width);

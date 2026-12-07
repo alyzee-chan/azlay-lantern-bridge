@@ -5,6 +5,7 @@ node_modules/
 android/app/build/
 android/.gradle/
 android/build/
+artifacts-download/
 
 # Logs & debug
 npm-debug.log*
