@@ -1,0 +1,11 @@
+{
+  "appId": "com.azlaystudio.lanternbridge",
+  "appName": "Azlay: Lantern Bridge",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "AdMob": {
+      "appId": "ca-app-pub-3940256099942544~3347511713"
+    }
+  }
+}

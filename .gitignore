@@ -1,0 +1,20 @@
+# Node dependencies
+node_modules/
+
+# Generated Android build artifacts (rebuilt by CI or Android Studio)
+android/app/build/
+android/.gradle/
+android/build/
+
+# Logs & debug
+npm-debug.log*
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+*.iml

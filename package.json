@@ -1,0 +1,28 @@
+{
+  "name": "azlay-lantern-bridge",
+  "version": "1.0.0",
+  "description": "Azlay: Lantern Bridge - Mobile Hyper-Casual Game by Azlay Studio",
+  "main": "game.js",
+  "scripts": {
+    "build": "node -e \"const fs=require('fs'); fs.mkdirSync('www', {recursive:true}); ['index.html','style.css','game.js'].forEach(f=>fs.copyFileSync(f, 'www/'+f)); console.log('Assets synced to www/');\"",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:android": "npm run cap:sync && npx cap open android"
+  },
+  "keywords": [
+    "game",
+    "hyper-casual",
+    "capacitor",
+    "admob",
+    "haptics",
+    "android"
+  ],
+  "author": "Azlay Studio",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor-community/admob": "^8.5.0",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2"
+  }
+}
