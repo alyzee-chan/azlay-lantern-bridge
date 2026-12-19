@@ -73,6 +73,28 @@ class HapticsManager {
 
 const Haptics = new HapticsManager();
 
+const WakeLockManager = {
+  sentinel: null,
+  enabled: false,
+  async acquire() {
+    this.enabled = true;
+    if (!('wakeLock' in navigator) || document.hidden || this.sentinel) return;
+    try {
+      this.sentinel = await navigator.wakeLock.request('screen');
+      this.sentinel.addEventListener('release', () => {
+        this.sentinel = null;
+      });
+    } catch (e) {}
+  },
+  release() {
+    this.enabled = false;
+    if (this.sentinel) {
+      try { this.sentinel.release(); } catch (e) {}
+      this.sentinel = null;
+    }
+  }
+};
+
 class CrazyGamesManager {
   constructor() {
     this.sdk = null;
@@ -986,7 +1008,7 @@ class LanternBridgeGame {
     window.addEventListener('resize', resize);
     resize();
 
-    // Pause audio cleanly & prevent dt spikes when switching apps on mobile
+    // Pause audio cleanly, prevent dt spikes, and re-acquire Wake Lock when returning
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         SoundManager.muteForAd(true);
@@ -996,6 +1018,9 @@ class LanternBridgeGame {
       } else {
         SoundManager.muteForAd(false);
         this.lastTime = performance.now();
+        if (WakeLockManager.enabled) {
+          WakeLockManager.acquire();
+        }
       }
     });
   }
@@ -1068,6 +1093,7 @@ class LanternBridgeGame {
       }
       e.preventDefault();
       SoundManager.ensureContext();
+      WakeLockManager.acquire();
       this.handleInputDown();
     };
 
@@ -1088,7 +1114,49 @@ class LanternBridgeGame {
       document.getElementById('icon-sound-off').classList.toggle('hidden', !muted);
     });
 
+    const btnHelpHud = document.getElementById('btn-hud-help');
+    if (btnHelpHud) {
+      btnHelpHud.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openTutorial();
+      });
+    }
+
+    const btnHelpMenu = document.getElementById('btn-menu-help');
+    if (btnHelpMenu) {
+      btnHelpMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.openTutorial();
+      });
+    }
+
+    const btnFs = document.getElementById('btn-fullscreen-toggle');
+    const iconFsEnter = document.getElementById('icon-fs-enter');
+    const iconFsExit = document.getElementById('icon-fs-exit');
+    const canWebFs = !CrazyGames.isNative && Boolean(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+    if (btnFs && canWebFs) {
+      btnFs.classList.remove('hidden');
+      const syncFsIcons = () => {
+        const isFs = Boolean(document.fullscreenElement);
+        if (iconFsEnter) iconFsEnter.classList.toggle('hidden', isFs);
+        if (iconFsExit) iconFsExit.classList.toggle('hidden', !isFs);
+      };
+      btnFs.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+      document.addEventListener('fullscreenchange', syncFsIcons);
+      syncFsIcons();
+    }
+
     document.getElementById('btn-play').addEventListener('click', () => {
+      if (!CrazyGames.isNative && document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
       this.startNewGame();
     });
 
@@ -1125,6 +1193,7 @@ class LanternBridgeGame {
     document.getElementById('btn-close-tut').addEventListener('click', () => {
       this.tutOverlay.classList.add('hidden');
       StorageManager.setTutorialSeen();
+      this.lastTime = performance.now();
     });
 
     document.getElementById('btn-revive-ad').addEventListener('click', () => {
@@ -1190,6 +1259,16 @@ class LanternBridgeGame {
     this.renderShop();
   }
 
+  openTutorial() {
+    if (this.state === STATES.STRETCHING) {
+      this.isInputPressed = false;
+      this.bridge = null;
+      this.state = STATES.READY_TO_STRETCH;
+      SoundManager.stopBambooStretch();
+    }
+    this.tutOverlay.classList.remove('hidden');
+  }
+
   closeShop() {
     this.shopScreen.classList.add('hidden');
     if (this.state === STATES.MENU) {
@@ -1216,6 +1295,7 @@ class LanternBridgeGame {
     this.updateHUD();
     this.resetWorld();
 
+    WakeLockManager.acquire();
     CrazyGames.gameplayStart();
 
     if (!StorageManager.hasSeenTutorial()) {
@@ -1225,9 +1305,29 @@ class LanternBridgeGame {
     this.state = STATES.READY_TO_STRETCH;
   }
 
+  getWaterOffset() {
+    return Math.min(CONFIG.WATER_LEVEL_Y_OFFSET, Math.max(82, Math.round(this.height * 0.24)));
+  }
+
+  getBaseIslandAboveWater() {
+    return Math.min(80, Math.max(48, Math.round(this.height * 0.14)));
+  }
+
   getScreenPivotX() {
     // Anchor current island's right edge at ~25% of screen width so 75% ahead stays visible on phones
     return Math.round(Math.max(80, Math.min(240, this.width * 0.25)));
+  }
+
+  getMaxBridgeLength() {
+    const p0 = this.pillars[0];
+    const p1 = this.pillars[1];
+    const pivotX = this.bridge ? this.bridge.pivotX : (p0 ? p0.x + p0.width : this.getScreenPivotX());
+    const pivotY = this.bridge ? this.bridge.pivotY : (p0 ? p0.y : this.height * 0.7);
+    const maxHorizontalInFrame = (this.cameraX + this.width - 18) - pivotX;
+    const overshootPastTarget = p1 ? (p1.x + p1.width + 36) - pivotX : maxHorizontalInFrame;
+    const maxAllowedHoriz = Math.min(maxHorizontalInFrame, overshootPastTarget);
+    const maxVerticalInFrame = Math.max(130, pivotY - 24);
+    return Math.max(95, Math.min(maxAllowedHoriz, maxVerticalInFrame));
   }
 
   resetWorld() {
@@ -1243,7 +1343,7 @@ class LanternBridgeGame {
     const screenPivotX = this.getScreenPivotX();
     const p1Width = Math.min(88, Math.max(54, Math.round(this.width * 0.2)));
     const p1X = Math.max(12, screenPivotX - p1Width);
-    const p1Y = this.height - CONFIG.WATER_LEVEL_Y_OFFSET - 80;
+    const p1Y = this.height - this.getWaterOffset() - this.getBaseIslandAboveWater();
     this.pillars.push({
       x: p1X,
       y: p1Y,
@@ -1284,17 +1384,20 @@ class LanternBridgeGame {
     const maxW = Math.max(minW + 14, Math.min(CONFIG.PILLAR_MAX_WIDTH, Math.round(this.width * 0.23)));
     const width = minW + Math.random() * (maxW - minW);
 
-    // Guarantee the entire target island (and right margin) fits cleanly on narrow mobile screens
-    const rightMargin = 20;
-    const maxAllowedGap = Math.max(65, this.width - screenPivotX - width - rightMargin);
+    // Guarantee the entire target island AND a vertically/horizontally capped bamboo fit inside viewport
+    const rightMargin = 22;
+    const basePivotY = this.height - this.getWaterOffset() - this.getBaseIslandAboveWater();
+    const maxHorizGap = Math.max(65, this.width - screenPivotX - width - rightMargin);
+    const maxVertGap = Math.max(65, basePivotY - width - 34);
+    const maxAllowedGap = Math.min(CONFIG.PILLAR_MAX_GAP, maxHorizGap, maxVertGap);
     const minGap = Math.min(CONFIG.PILLAR_MIN_GAP, Math.max(45, maxAllowedGap * 0.4));
-    const maxGap = Math.min(CONFIG.PILLAR_MAX_GAP, maxAllowedGap);
-    const gap = minGap + Math.random() * Math.max(12, maxGap - minGap);
+    const gap = minGap + Math.random() * Math.max(10, maxAllowedGap - minGap);
     const x = lastRightX + gap;
 
-    // Slight vertical terrain elevation difference (gives authentic mountain depth)
-    const heightShift = (Math.sin(this.pillars.length * 2.1) * 22);
-    const baseY = this.height - CONFIG.WATER_LEVEL_Y_OFFSET - 80 + heightShift;
+    // Slight vertical terrain elevation difference (clamped so it never clips water/top)
+    const maxShift = Math.min(22, Math.max(10, this.getBaseIslandAboveWater() * 0.35));
+    const heightShift = Math.sin(this.pillars.length * 2.1) * maxShift;
+    const baseY = basePivotY + heightShift;
 
     // Oscillation active after score >= 5
     const isOscillating = this.score >= 5 && Math.random() > 0.45;
@@ -1459,7 +1562,20 @@ class LanternBridgeGame {
     switch (this.state) {
       case STATES.STRETCHING:
         if (this.bridge) {
-          this.bridge.length += CONFIG.STRETCH_SPEED * dt;
+          const maxLen = this.getMaxBridgeLength();
+          if (this.bridge.length < maxLen) {
+            this.bridge.length = Math.min(maxLen, this.bridge.length + CONFIG.STRETCH_SPEED * dt);
+            this.bridge.maxStretchTimer = 0;
+            this.bridge.isAtMaxLength = this.bridge.length >= maxLen;
+          } else {
+            this.bridge.length = maxLen;
+            this.bridge.isAtMaxLength = true;
+            this.bridge.maxStretchTimer = (this.bridge.maxStretchTimer || 0) + dt;
+            if (this.bridge.maxStretchTimer >= 0.22) {
+              this.handleInputUp();
+              break;
+            }
+          }
           SoundManager.updateBambooStretch(this.bridge.length / 180);
         }
         break;
@@ -1668,8 +1784,10 @@ class LanternBridgeGame {
         this.spirit.onPillar = true;
       }
     } else {
-      // Bridge failed: spirit reaches the tip, bridge swings down, spirit plummets!
-      if (this.spirit.walkDistance >= this.bridge.length) {
+      // Bridge failed: spirit reaches the tip (or screen right boundary), bridge swings down, spirit plummets visibly in frame!
+      const maxVisibleX = this.cameraX + this.width - 18;
+      if (this.spirit.walkDistance >= this.bridge.length || this.spirit.x >= maxVisibleX) {
+        this.spirit.x = Math.min(this.spirit.x, maxVisibleX);
         this.bridge.angle += CONFIG.ROTATION_SPEED * 1.5 * dt;
         if (this.bridge.angle >= Math.PI / 2) {
           this.bridge.angle = Math.PI / 2;
@@ -1697,7 +1815,7 @@ class LanternBridgeGame {
   }
 
   updateFallingWater(dt) {
-    const waterLineY = this.height - CONFIG.WATER_LEVEL_Y_OFFSET + 20;
+    const waterLineY = this.height - this.getWaterOffset() + 20;
     const submerged = this.spirit.y >= waterLineY;
 
     if (submerged) {
@@ -2179,7 +2297,7 @@ class LanternBridgeGame {
   }
 
   drawMountains(ctx = this.ctx) {
-    const waterY = this.height - CONFIG.WATER_LEVEL_Y_OFFSET;
+    const waterY = this.height - this.getWaterOffset();
 
     // Layer 1: Distant Purple Mountains
     ctx.fillStyle = '#261F36';
@@ -2238,8 +2356,9 @@ class LanternBridgeGame {
   }
 
   drawStaticWater(ctx = this.ctx) {
-    const waterY = this.height - CONFIG.WATER_LEVEL_Y_OFFSET;
-    const waterHeight = CONFIG.WATER_LEVEL_Y_OFFSET;
+    const waterOffset = this.getWaterOffset();
+    const waterY = this.height - waterOffset;
+    const waterHeight = waterOffset;
 
     const waterGrad = ctx.createLinearGradient(0, waterY, 0, this.height);
     waterGrad.addColorStop(0.0, '#121626');
@@ -2258,7 +2377,7 @@ class LanternBridgeGame {
   }
 
   drawWaterAnim() {
-    const waterY = this.height - CONFIG.WATER_LEVEL_Y_OFFSET;
+    const waterY = this.height - this.getWaterOffset();
 
     // Animated Waves
     this.ctx.strokeStyle = 'rgba(247, 178, 125, 0.15)';
@@ -2436,10 +2555,31 @@ class LanternBridgeGame {
     const length = this.bridge.length;
     const thickness = 6;
 
+    // Subtle MAX length guide while stretching so player knows bamboo length is bounded
+    if (this.state === STATES.STRETCHING) {
+      const maxLen = this.getMaxBridgeLength();
+      this.ctx.save();
+      this.ctx.strokeStyle = this.bridge.isAtMaxLength ? 'rgba(255, 138, 101, 0.85)' : 'rgba(245, 194, 107, 0.32)';
+      this.ctx.lineWidth = 1.4;
+      this.ctx.setLineDash([4, 4]);
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      this.ctx.lineTo(maxLen, 0);
+      this.ctx.stroke();
+      this.ctx.setLineDash([]);
+
+      // Small cap tick at maxLen
+      this.ctx.beginPath();
+      this.ctx.moveTo(maxLen, -8);
+      this.ctx.lineTo(maxLen, 8);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
     // Golden Bamboo Gradient
     const bambooGrad = this.ctx.createLinearGradient(0, -thickness / 2, 0, thickness / 2);
     bambooGrad.addColorStop(0, '#FFE082');
-    bambooGrad.addColorStop(0.5, '#FFB300');
+    bambooGrad.addColorStop(0.5, this.bridge.isAtMaxLength ? '#FF8A65' : '#FFB300');
     bambooGrad.addColorStop(1, '#C67100');
     this.ctx.fillStyle = bambooGrad;
     this.ctx.fillRect(0, -thickness / 2, length, thickness);
@@ -2854,45 +2994,145 @@ class LanternBridgeGame {
   }
 
   drawInGamePrompts() {
-    // Dynamic Tap to Flip prompt during the first 2 bridges (only while crossing the bridge)
-    if (this.score <= 2 && this.state === STATES.WALKING && this.spirit && !this.spirit.onPillar) {
+    if (!this.tutOverlay.classList.contains('hidden')) return;
+
+    const now = performance.now();
+    const p0 = this.pillars[0];
+    const p1 = this.pillars[1];
+
+    // 1. First-bridge clear interactive hold & target prompts
+    if (this.score === 0 && p0 && p1 && this.state === STATES.READY_TO_STRETCH) {
       this.ctx.save();
       this.ctx.font = '600 13px "Fredoka", sans-serif';
       this.ctx.textAlign = 'center';
 
-      const targetLeft = this.pillars[1].x;
+      const pivotX = p0.x + p0.width;
+      const pivotY = p0.y;
+      const pulse = (now * 0.004) % 1;
+      const bob = Math.sin(now * 0.006) * 3;
+
+      // Pulsing touch ripple near spirit
+      this.ctx.strokeStyle = `rgba(255, 232, 117, ${(1 - pulse) * 0.7})`;
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(pivotX - 18, pivotY - 58, 10 + pulse * 14, 0, Math.PI * 2);
+      this.ctx.stroke();
+
+      // Hold prompt pill centered across gap
+      const midX = Math.max(this.cameraX + 115, Math.min(this.cameraX + this.width - 115, (pivotX + p1.x) / 2));
+      const holdY = Math.min(pivotY, p1.y) - 96 + bob;
+      this.ctx.fillStyle = 'rgba(13, 17, 29, 0.84)';
+      this.ctx.beginPath();
+      this.ctx.roundRect(midX - 96, holdY - 15, 192, 26, 13);
+      this.ctx.fill();
+      this.ctx.strokeStyle = '#F5C26B';
+      this.ctx.lineWidth = 1.2;
+      this.ctx.stroke();
+      this.ctx.fillStyle = '#FFE875';
+      this.ctx.fillText('HOLD TO GROW BRIDGE', midX, holdY + 3);
+
+      // Clear goal arrow pointing to the Golden Lotus
+      const lotusX = p1.x + p1.width / 2;
+      const lotusLabelX = Math.min(this.cameraX + this.width - 78, lotusX);
+      const lotusY = p1.y - 42 + bob;
+      this.ctx.font = '600 11px "Fredoka", sans-serif';
+      this.ctx.fillStyle = 'rgba(13, 17, 29, 0.82)';
+      this.ctx.beginPath();
+      this.ctx.roundRect(lotusLabelX - 66, lotusY - 13, 132, 22, 11);
+      this.ctx.fill();
+      this.ctx.strokeStyle = 'rgba(255, 232, 117, 0.65)';
+      this.ctx.lineWidth = 1;
+      this.ctx.stroke();
+      this.ctx.fillStyle = '#FFF9C4';
+      this.ctx.fillText('LAND ON LOTUS (+2)', lotusLabelX, lotusY + 2);
+
+      // Vector downward arrow toward lotus
+      this.ctx.strokeStyle = '#FFE875';
+      this.ctx.lineWidth = 1.6;
+      this.ctx.beginPath();
+      this.ctx.moveTo(lotusX, lotusY + 11);
+      this.ctx.lineTo(lotusX, p1.y - 18);
+      this.ctx.moveTo(lotusX - 4, p1.y - 22);
+      this.ctx.lineTo(lotusX, p1.y - 18);
+      this.ctx.lineTo(lotusX + 4, p1.y - 22);
+      this.ctx.stroke();
+
+      this.ctx.restore();
+      return;
+    }
+
+    // 2. Stretching feedback (first 2 bridges OR whenever hitting MAX cap)
+    if (this.state === STATES.STRETCHING && this.bridge && (this.score <= 1 || this.bridge.isAtMaxLength)) {
+      this.ctx.save();
+      this.ctx.font = '600 12px "Fredoka", sans-serif';
+      this.ctx.textAlign = 'center';
+
+      const tipX = Math.max(this.cameraX + 86, Math.min(this.cameraX + this.width - 86, this.bridge.pivotX + 74));
+      const tipY = Math.max(82, this.bridge.pivotY - this.bridge.length - 12);
+      const isMax = this.bridge.isAtMaxLength;
+      const label = isMax ? 'MAX LENGTH!' : 'RELEASE TO DROP!';
+
+      this.ctx.fillStyle = isMax ? 'rgba(196, 56, 56, 0.9)' : 'rgba(13, 17, 29, 0.84)';
+      this.ctx.beginPath();
+      this.ctx.roundRect(tipX - 66, tipY - 13, 132, 22, 11);
+      this.ctx.fill();
+      this.ctx.strokeStyle = isMax ? '#FFE082' : '#F5C26B';
+      this.ctx.lineWidth = 1.1;
+      this.ctx.stroke();
+
+      this.ctx.fillStyle = '#FFFFFF';
+      this.ctx.fillText(label, tipX, tipY + 2);
+      this.ctx.restore();
+      return;
+    }
+
+    // 3. Dynamic Tap to Flip prompt during the first 2 bridges (pure vector arrow)
+    if (this.score <= 2 && this.state === STATES.WALKING && this.spirit && !this.spirit.onPillar && p1) {
+      this.ctx.save();
+      this.ctx.font = '600 12px "Fredoka", sans-serif';
+      this.ctx.textAlign = 'center';
+
+      const targetLeft = p1.x;
       const distToCliff = targetLeft - this.spirit.x;
+      const clampCenterX = Math.max(this.cameraX + 74, Math.min(this.cameraX + this.width - 74, this.spirit.x));
 
       if (!this.spirit.isFlipped) {
-        // Prompt to flip
-        const bob = Math.sin(performance.now() * 0.008) * 3;
-        const promptY = this.spirit.y - 48 + bob;
+        const bob = Math.sin(now * 0.008) * 3;
+        const promptY = this.spirit.y - 52 + bob;
 
-        this.ctx.fillStyle = 'rgba(13, 17, 29, 0.75)';
+        this.ctx.fillStyle = 'rgba(13, 17, 29, 0.82)';
         this.ctx.beginPath();
-        this.ctx.roundRect(this.spirit.x - 55, promptY - 14, 110, 24, 12);
+        this.ctx.roundRect(clampCenterX - 64, promptY - 14, 128, 24, 12);
         this.ctx.fill();
         this.ctx.strokeStyle = '#FFE875';
-        this.ctx.lineWidth = 1;
+        this.ctx.lineWidth = 1.1;
         this.ctx.stroke();
 
         this.ctx.fillStyle = '#FFE875';
-        this.ctx.fillText('TAP TO FLIP ↷', this.spirit.x, promptY + 3);
-      } else if (distToCliff < 75) {
-        // Warning to climb back up before crash
-        const bob = Math.sin(performance.now() * 0.015) * 3;
-        const promptY = this.spirit.y + 40 + bob;
+        this.ctx.fillText('TAP TO FLIP UNDER', clampCenterX, promptY + 2);
+      } else if (distToCliff < 90) {
+        const bob = Math.sin(now * 0.015) * 3;
+        const promptY = this.spirit.y + 42 + bob;
 
-        this.ctx.fillStyle = 'rgba(196, 56, 56, 0.88)';
+        this.ctx.fillStyle = 'rgba(196, 56, 56, 0.9)';
         this.ctx.beginPath();
-        this.ctx.roundRect(this.spirit.x - 65, promptY - 14, 130, 24, 12);
+        this.ctx.roundRect(clampCenterX - 68, promptY - 14, 136, 24, 12);
         this.ctx.fill();
         this.ctx.strokeStyle = '#FFFFFF';
         this.ctx.lineWidth = 1.2;
         this.ctx.stroke();
 
         this.ctx.fillStyle = '#FFFFFF';
-        this.ctx.fillText('TAP TO CLIMB UP! ⮵', this.spirit.x, promptY + 3);
+        this.ctx.fillText('TAP TO CLIMB UP!', clampCenterX, promptY + 2);
+
+        // Vector upward chevron
+        this.ctx.strokeStyle = '#FFFFFF';
+        this.ctx.lineWidth = 1.8;
+        this.ctx.beginPath();
+        this.ctx.moveTo(clampCenterX - 5, promptY - 18);
+        this.ctx.lineTo(clampCenterX, promptY - 23);
+        this.ctx.lineTo(clampCenterX + 5, promptY - 18);
+        this.ctx.stroke();
       }
 
       this.ctx.restore();

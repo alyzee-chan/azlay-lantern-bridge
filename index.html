@@ -25,27 +25,41 @@
     <!-- Top Navigation HUD -->
     <header id="hud" class="hud-layer hidden">
       <div class="hud-left">
-        <div class="firefly-counter">
+        <div class="firefly-counter" title="Fireflies for Lantern Shop">
           <svg class="svg-icon firefly-icon" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="5" fill="#FFE875" />
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="#FFA726" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <span id="hud-fireflies">0</span>
         </div>
-        <div class="death-counter" title="Total Deaths">
-          <svg class="svg-icon death-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.3 4.6 3.2 5.8V19a1 1 0 0 0 1 1h5.6a1 1 0 0 0 1-1v-3.2A7 7 0 0 0 19 10a7 7 0 0 0-7-7z"/>
-            <circle cx="9.5" cy="10.5" r="1" fill="currentColor"/>
-            <circle cx="14.5" cy="10.5" r="1" fill="currentColor"/>
-          </svg>
-          <span id="hud-deaths">0</span>
-        </div>
       </div>
       <div class="hud-center">
+        <span class="hud-score-label">SCORE</span>
         <div class="current-score" id="hud-score">0</div>
         <div class="combo-badge hidden" id="combo-badge">PERFECT x<span id="combo-count">1</span></div>
       </div>
       <div class="hud-right">
+        <button id="btn-hud-help" class="icon-btn" aria-label="How to Play">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8"></path>
+            <circle cx="12" cy="17.2" r="0.8" fill="currentColor"></circle>
+          </svg>
+        </button>
+        <button id="btn-fullscreen-toggle" class="icon-btn hidden" aria-label="Toggle Fullscreen">
+          <svg id="icon-fs-enter" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg id="icon-fs-exit" class="svg-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
         <button id="btn-audio-toggle" class="icon-btn" aria-label="Toggle Sound">
           <svg id="icon-sound-on" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -68,7 +82,7 @@
           <span class="title-sub">夕暮れの橋</span>
           <span class="title-main">LANTERN BRIDGE</span>
         </h1>
-        <p class="game-tagline">Hold to stretch the golden bamboo • Tap to flip underneath</p>
+        <p class="game-tagline">Bridge endless twilight islands, land on the <strong>Golden Lotus</strong> for +2, and collect fireflies to unlock new lanterns.</p>
       </div>
 
       <div class="menu-character-preview" id="menu-spirit-preview">
@@ -83,18 +97,28 @@
           <span>EMBARK JOURNEY</span>
         </button>
 
-        <button id="btn-open-shop" class="btn-secondary">
-          <svg class="svg-icon btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M12 2v20M7 8h10M6 12h12M7 16h10" stroke-linecap="round"/>
-            <path d="M5 8c0-2.5 3-4 7-4s7 1.5 7 4v8c0 2.5-3 4-7 4s-7-1.5-7-4V8z"/>
-          </svg>
-          <span>LANTERNS</span>
-        </button>
+        <div class="menu-sub-actions">
+          <button id="btn-open-shop" class="btn-secondary mini">
+            <svg class="svg-icon btn-icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2v20M7 8h10M6 12h12M7 16h10" stroke-linecap="round"/>
+              <path d="M5 8c0-2.5 3-4 7-4s7 1.5 7 4v8c0 2.5-3 4-7 4s-7-1.5-7-4V8z"/>
+            </svg>
+            <span>LANTERNS</span>
+          </button>
+          <button id="btn-menu-help" class="btn-secondary mini">
+            <svg class="svg-icon btn-icon-small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.8-2.5 2.2-2.5 3.8"></path>
+              <circle cx="12" cy="17.2" r="0.8" fill="currentColor"></circle>
+            </svg>
+            <span>HOW TO PLAY</span>
+          </button>
+        </div>
       </div>
 
       <div class="menu-footer">
         <div class="high-score-display">
-          <span class="label">BEST DISTANCE</span>
+          <span class="label">BEST SCORE</span>
           <span class="value" id="menu-best-score">0</span>
         </div>
         <div class="high-score-display">
@@ -104,37 +128,67 @@
       </div>
     </section>
 
-    <!-- Interactive In-Game Instructions Overlay (Shown on First Play) -->
+    <!-- Interactive Guide Overlay -->
     <div id="tutorial-overlay" class="tutorial-overlay hidden">
       <div class="tutorial-card">
+        <div class="tutorial-header">
+          <span class="tut-kicker">TWILIGHT GUIDE</span>
+          <h2 class="tut-main-title">HOW TO PLAY</h2>
+          <p class="tut-goal-banner"><strong>GOAL:</strong> Cross from island to island without falling into the sea. Collect Fireflies to unlock new Lanterns!</p>
+        </div>
+
         <div class="tutorial-step" id="tut-step-1">
-          <div class="tut-icon-box">
-            <svg class="svg-icon tut-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 21V3M7 8l5-5 5 5"/>
+          <div class="tut-diagram">
+            <svg viewBox="0 0 96 52" fill="none">
+              <rect x="6" y="34" width="22" height="16" rx="2" fill="#2D273B" stroke="#6E604A" stroke-width="1.4"/>
+              <rect x="62" y="34" width="28" height="16" rx="2" fill="#2D273B" stroke="#6E604A" stroke-width="1.4"/>
+              <line x1="28" y1="34" x2="28" y2="8" stroke="#FFE082" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 3" opacity="0.55"/>
+              <line x1="28" y1="34" x2="72" y2="34" stroke="#FFB300" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M35 12 C52 12 64 19 69 29" stroke="#F5C26B" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>
+              <polyline points="65 27 70 30 71 24" stroke="#F5C26B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <h3>1. HOLD &amp; RELEASE</h3>
-          <p>Hold to grow the bamboo bridge. Release to drop across the islands.</p>
+          <div class="tut-text">
+            <h3>1. HOLD &amp; RELEASE</h3>
+            <p>Hold anywhere to grow the bamboo up (stopping at <strong>MAX</strong>). Release to drop a bridge across to the next island.</p>
+          </div>
         </div>
+
         <div class="tutorial-step" id="tut-step-2">
-          <div class="tut-icon-box">
-            <svg class="svg-icon tut-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <circle cx="12" cy="12" r="3" fill="#F5C26B"/>
-              <path d="M12 2a10 10 0 0 0-4 18l4-3 4 3a10 10 0 0 0-4-18z"/>
+          <div class="tut-diagram">
+            <svg viewBox="0 0 96 52" fill="none">
+              <rect x="18" y="30" width="60" height="20" rx="2" fill="#2D273B" stroke="#6E604A" stroke-width="1.4"/>
+              <circle cx="48" cy="24" r="11" fill="rgba(255,232,117,0.2)"/>
+              <ellipse cx="43" cy="24" rx="2.5" ry="6" transform="rotate(-18 43 24)" fill="#FFE875"/>
+              <ellipse cx="48" cy="23" rx="2.8" ry="7" fill="#FFE875"/>
+              <ellipse cx="53" cy="24" rx="2.5" ry="6" transform="rotate(18 53 24)" fill="#FFE875"/>
+              <line x1="4" y1="30" x2="48" y2="30" stroke="#FFB300" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="48" cy="30" r="3" fill="#FFF9C4"/>
             </svg>
           </div>
-          <h3>2. GOLDEN LOTUS</h3>
-          <p>Land exactly on the center lotus for <strong>PERFECT</strong> points &amp; combos!</p>
+          <div class="tut-text">
+            <h3>2. GOLDEN LOTUS (+2)</h3>
+            <p>Land the bridge tip on the center lotus for <strong>+2 PERFECT</strong> points and build a streak combo.</p>
+          </div>
         </div>
+
         <div class="tutorial-step" id="tut-step-3">
-          <div class="tut-icon-box pulse">
-            <svg class="svg-icon tut-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M7 10l5 5 5-5M12 15V3"/>
+          <div class="tut-diagram">
+            <svg viewBox="0 0 96 52" fill="none">
+              <rect x="4" y="22" width="16" height="28" rx="2" fill="#2D273B" stroke="#6E604A" stroke-width="1.3"/>
+              <rect x="76" y="22" width="16" height="28" rx="2" fill="#2D273B" stroke="#6E604A" stroke-width="1.3"/>
+              <line x1="20" y1="22" x2="76" y2="22" stroke="#FFB300" stroke-width="3.2" stroke-linecap="round"/>
+              <circle cx="38" cy="33" r="4" fill="#1B2033" stroke="#F5C26B" stroke-width="1.3"/>
+              <circle cx="56" cy="35" r="3.5" fill="#FFE875"/>
+              <path d="M28 11 L35 16 M64 38 L71 31" stroke="#81D4FA" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </div>
-          <h3>3. REVERSE FLIP</h3>
-          <p>Tap while crossing to hang underneath and catch fireflies. <strong>Tap again</strong> before crashing into the next cliff!</p>
+          <div class="tut-text">
+            <h3>3. FLIP UNDER FOR FIREFLIES</h3>
+            <p>Tap while walking across to hang underneath and grab fireflies. <strong>Tap again</strong> to climb up before hitting the cliff!</p>
+          </div>
         </div>
+
         <button id="btn-close-tut" class="btn-primary mini">GOT IT</button>
       </div>
     </div>

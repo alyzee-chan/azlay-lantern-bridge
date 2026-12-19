@@ -38,6 +38,7 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background-color: var(--bg-deep-indigo);
   font-family: var(--font-main);
@@ -47,8 +48,9 @@ html, body {
 
 #game-container {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   justify-content: center;
@@ -266,10 +268,25 @@ button:active {
   filter: drop-shadow(0 0 4px rgba(229, 115, 115, 0.45));
 }
 
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hud-center {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+.hud-score-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  color: var(--twilight-peach);
+  opacity: 0.85;
+  margin-bottom: 2px;
 }
 
 .current-score {
@@ -376,20 +393,37 @@ button:active {
 
 .game-tagline {
   margin-top: 14px;
-  font-size: 0.85rem;
-  letter-spacing: 1.5px;
-  color: rgba(244, 237, 217, 0.75);
-  max-width: 320px;
-  line-height: 1.4;
+  font-size: 0.84rem;
+  letter-spacing: 0.8px;
+  color: rgba(244, 237, 217, 0.82);
+  max-width: 330px;
+  line-height: 1.45;
+}
+
+.game-tagline strong {
+  color: var(--gold-bright);
+  font-weight: 700;
 }
 
 .menu-actions {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
   width: 100%;
-  max-width: 280px;
+  max-width: 310px;
   align-items: stretch;
+}
+
+.menu-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.menu-sub-actions button {
+  padding: 11px 10px;
+  font-size: 0.76rem;
+  gap: 6px;
 }
 
 .menu-footer {
@@ -443,63 +477,106 @@ button:active {
 }
 
 .tutorial-card {
-  background: linear-gradient(180deg, rgba(30, 27, 53, 0.95) 0%, rgba(13, 17, 29, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(30, 27, 53, 0.96) 0%, rgba(13, 17, 29, 0.98) 100%);
   border: 1px solid var(--glass-border);
   border-radius: 18px;
-  padding: 28px 24px;
-  max-width: 380px;
+  padding: 22px 20px;
+  max-width: 400px;
   width: 100%;
+  max-height: 90dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+}
+
+.tutorial-header {
+  text-align: center;
+  border-bottom: 1px solid rgba(245, 194, 107, 0.2);
+  padding-bottom: 10px;
+}
+
+.tut-kicker {
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  color: var(--twilight-amber);
+  margin-bottom: 2px;
+}
+
+.tut-main-title {
+  font-size: 1.35rem;
+  letter-spacing: 3px;
+  color: var(--paper-cream);
+  margin-bottom: 8px;
+}
+
+.tut-goal-banner {
+  background: rgba(245, 194, 107, 0.12);
+  border: 1px solid rgba(245, 194, 107, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--paper-cream);
+}
+
+.tut-goal-banner strong {
+  color: var(--gold-bright);
 }
 
 .tutorial-step {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  text-align: center;
-  gap: 6px;
+  text-align: left;
+  gap: 12px;
+  background: rgba(13, 17, 29, 0.45);
+  border: 1px solid rgba(245, 194, 107, 0.16);
+  border-radius: 12px;
+  padding: 10px 12px;
 }
 
-.tut-icon-box {
-  width: 48px;
+.tut-diagram {
+  width: 84px;
   height: 48px;
-  border-radius: 50%;
-  background: rgba(245, 194, 107, 0.12);
-  border: 1px solid rgba(245, 194, 107, 0.35);
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: rgba(13, 17, 29, 0.85);
+  border: 1px solid rgba(245, 194, 107, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--gold-bright);
-  margin-bottom: 4px;
+  padding: 4px;
 }
 
-.tut-icon-box.pulse {
-  animation: pulse-ring 2s infinite;
+.tut-diagram svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-@keyframes pulse-ring {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 194, 107, 0.4); }
-  50% { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(245, 194, 107, 0); }
-}
-
-.tut-svg {
-  width: 24px;
-  height: 24px;
+.tut-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .tutorial-step h3 {
-  font-size: 0.95rem;
-  letter-spacing: 2px;
+  font-size: 0.82rem;
+  letter-spacing: 1.2px;
   color: var(--gold-primary);
 }
 
 .tutorial-step p {
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: rgba(244, 237, 217, 0.8);
+  font-size: 0.75rem;
+  line-height: 1.38;
+  color: rgba(244, 237, 217, 0.84);
+}
+
+.tutorial-step p strong {
+  color: var(--gold-bright);
 }
 
 /* ==========================================================================

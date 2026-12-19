@@ -1,6 +1,6 @@
 {
   "name": "azlay-lantern-bridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Azlay: Lantern Bridge - Mobile Hyper-Casual Game by Azlay Studio",
   "main": "game.js",
   "scripts": {
